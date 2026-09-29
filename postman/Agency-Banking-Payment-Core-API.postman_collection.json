@@ -1,0 +1,690 @@
+{
+  "info": {
+    "_postman_id": "9f2f5b71-4e44-4e57-a719-agency-core-api",
+    "name": "Agency Banking & Payment Core API",
+    "description": "End-to-end Postman collection for the Agency Banking & Payment Core API portfolio project. Uses only exposed HTTP endpoints. ISO 8583, switch simulator internals, reversal, reconciliation, wallet creation, POS blocking, and Fineract calls are documented in docs/DEMO_FLOW.md because they are service-level/internal in the current backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Customer 1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"phoneNumber\": \"08010000001\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"CUSTOMER\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Registration returns 201 or already exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('customerJwt', data.accessToken); pm.environment.set('customerUserId', data.userId); }"
+          ] } }]
+        },
+        {
+          "name": "Login Customer 1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Login successful', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const data = pm.response.json().data;",
+            "pm.environment.set('customerJwt', data.accessToken);",
+            "pm.environment.set('customerUserId', data.userId);",
+            "pm.test('Customer JWT stored', function () { pm.expect(data.accessToken).to.exist; });"
+          ] } }]
+        },
+        {
+          "name": "Register Customer 2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customer2Email}}\",\n  \"phoneNumber\": \"08010000002\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"CUSTOMER\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Registration returns 201 or already exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('customer2Jwt', data.accessToken); pm.environment.set('customer2UserId', data.userId); }"
+          ] } }]
+        },
+        {
+          "name": "Login Customer 2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customer2Email}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Login successful', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const data = pm.response.json().data;",
+            "pm.environment.set('customer2Jwt', data.accessToken);",
+            "pm.environment.set('customer2UserId', data.userId);"
+          ] } }]
+        },
+        {
+          "name": "Register Agent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{agentEmail}}\",\n  \"phoneNumber\": \"08010000003\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"AGENT\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Registration returns 201 or already exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('agentJwt', data.accessToken); pm.environment.set('agentUserId', data.userId); }"
+          ] } }]
+        },
+        {
+          "name": "Login Agent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{agentEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Login successful', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const data = pm.response.json().data;",
+            "pm.environment.set('agentJwt', data.accessToken);",
+            "pm.environment.set('agentUserId', data.userId);"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "item": [
+        {
+          "name": "Create Customer 1 Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/customers",
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Demo\",\n  \"lastName\": \"CustomerOne\",\n  \"phoneNumber\": \"08010000001\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer created or already exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('customerId', data.id); pm.environment.set('customerNumber', data.customerNumber); }"
+          ] } }]
+        },
+        {
+          "name": "Get Customer 1 Me",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customers/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer profile returned', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const data = pm.response.json().data; pm.environment.set('customerId', data.id); pm.environment.set('customerNumber', data.customerNumber);"
+          ] } }]
+        },
+        {
+          "name": "Create Customer 2 Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customer2Jwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/customers",
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Demo\",\n  \"lastName\": \"CustomerTwo\",\n  \"phoneNumber\": \"08010000002\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer created or already exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('customer2Id', data.id); pm.environment.set('customer2Number', data.customerNumber); }"
+          ] } }]
+        },
+        {
+          "name": "Get Customer 2 Me",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customer2Jwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customers/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer profile returned', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const data = pm.response.json().data; pm.environment.set('customer2Id', data.id); pm.environment.set('customer2Number', data.customerNumber);"
+          ] } }]
+        },
+        {
+          "name": "Admin - Get Customer By ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customers/{{customerId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin customer lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        },
+        {
+          "name": "Admin - Get Customer By Number",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customers/number/{{customerNumber}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin customer-number lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Agent",
+      "item": [
+        {
+          "name": "Create Agent Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{agentJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/agents",
+            "body": { "mode": "raw", "raw": "{\n  \"businessName\": \"Demo Agent Store\",\n  \"phoneNumber\": \"08010000003\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Agent created or already exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('agentId', data.id); pm.environment.set('agentCode', data.agentCode); }"
+          ] } }]
+        },
+        {
+          "name": "Get Agent Me",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{agentJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/agents/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Agent profile returned', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const data = pm.response.json().data; pm.environment.set('agentId', data.id); pm.environment.set('agentCode', data.agentCode);"
+          ] } }]
+        },
+        {
+          "name": "Admin - Get Agent By ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/agents/{{agentId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin agent lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        },
+        {
+          "name": "Admin - Get Agent By Code",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/agents/code/{{agentCode}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin agent-code lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Create Customer 1 Account",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/accounts",
+            "body": { "mode": "raw", "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"currency\": \"NGN\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Account created or duplicate type/currency', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('accountId', data.id); pm.environment.set('accountNumber', data.accountNumber); }"
+          ] } }]
+        },
+        {
+          "name": "Get Customer 1 Accounts",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Accounts returned', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const list = pm.response.json().data; if (list && list.length) { pm.environment.set('accountId', list[0].id); pm.environment.set('accountNumber', list[0].accountNumber); }"
+          ] } }]
+        },
+        {
+          "name": "Create Customer 2 Account",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customer2Jwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/accounts",
+            "body": { "mode": "raw", "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"currency\": \"NGN\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Account created or duplicate type/currency', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('account2Id', data.id); pm.environment.set('account2Number', data.accountNumber); }"
+          ] } }]
+        },
+        {
+          "name": "Get Customer 2 Accounts",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customer2Jwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Accounts returned', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const list = pm.response.json().data; if (list && list.length) { pm.environment.set('account2Id', list[0].id); pm.environment.set('account2Number', list[0].accountNumber); }"
+          ] } }]
+        },
+        {
+          "name": "Admin - Get Account By ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/{{accountId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin account lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        },
+        {
+          "name": "Admin - Get Account By Number",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/number/{{accountNumber}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin account-number lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "description": "Wallet lookup endpoints are ADMIN-only. Wallet creation currently exists at service level and is not exposed as REST.",
+      "item": [
+        {
+          "name": "Admin - Get Wallet Balance By Account Number",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/wallets/account/{{accountNumber}}/balance"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Wallet lookup returns balance or auth/not-found response', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403, 400]); });",
+            "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('walletId', data.id); }"
+          ] } }]
+        },
+        {
+          "name": "Admin - Get Wallet Balance By Wallet ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/wallets/{{walletId}}/balance"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Wallet lookup by ID', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403, 400]); });"] } }]
+        },
+        {
+          "name": "Admin - Get Customer 2 Wallet Balance By Account Number",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/wallets/account/{{account2Number}}/balance"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Wallet lookup returns balance or auth/not-found response', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403, 400]); });",
+            "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('wallet2Id', data.id); }"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Deposit 100000 NGN To Customer 1",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["if (!pm.environment.get('depositIdempotencyKey')) { pm.environment.set('depositIdempotencyKey', pm.variables.replaceIn('deposit-{{$guid}}')); }"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('Deposit processed if wallet exists', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+              "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('transactionReference', data.reference); pm.test('Deposit successful', function () { pm.expect(data.status).to.eql('SUCCESSFUL'); }); }"
+            ] } }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/deposits",
+            "body": { "mode": "raw", "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"amount\": 100000,\n  \"currency\": \"NGN\",\n  \"description\": \"Demo deposit\",\n  \"idempotencyKey\": \"{{depositIdempotencyKey}}\"\n}" }
+          }
+        },
+        {
+          "name": "Transfer 10000 From Customer 1 To Customer 2",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["if (!pm.environment.get('transferIdempotencyKey')) { pm.environment.set('transferIdempotencyKey', pm.variables.replaceIn('transfer-{{$guid}}')); }"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('Transfer processed if wallets/funds exist', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+              "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('transactionReference', data.reference); pm.test('Transfer successful', function () { pm.expect(data.status).to.eql('SUCCESSFUL'); }); }"
+            ] } }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/transfers",
+            "body": { "mode": "raw", "raw": "{\n  \"sourceAccountNumber\": \"{{accountNumber}}\",\n  \"destinationAccountNumber\": \"{{account2Number}}\",\n  \"amount\": 10000,\n  \"currency\": \"NGN\",\n  \"description\": \"Demo transfer\",\n  \"idempotencyKey\": \"{{transferIdempotencyKey}}\"\n}" }
+          }
+        },
+        {
+          "name": "Duplicate Transfer Idempotency Check",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/transfers",
+            "body": { "mode": "raw", "raw": "{\n  \"sourceAccountNumber\": \"{{accountNumber}}\",\n  \"destinationAccountNumber\": \"{{account2Number}}\",\n  \"amount\": 10000,\n  \"currency\": \"NGN\",\n  \"description\": \"Duplicate demo transfer\",\n  \"idempotencyKey\": \"{{transferIdempotencyKey}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Duplicate transfer reuses existing result or fails safely', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]); });"] } }]
+        },
+        {
+          "name": "Withdraw 5000 From Customer 1",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["if (!pm.environment.get('withdrawalIdempotencyKey')) { pm.environment.set('withdrawalIdempotencyKey', pm.variables.replaceIn('withdrawal-{{$guid}}')); }"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('Withdrawal processed if wallet/funds exist', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+              "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('transactionReference', data.reference); pm.test('Withdrawal successful', function () { pm.expect(data.status).to.eql('SUCCESSFUL'); }); }"
+            ] } }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/withdrawals",
+            "body": { "mode": "raw", "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"amount\": 5000,\n  \"currency\": \"NGN\",\n  \"description\": \"Demo withdrawal\",\n  \"idempotencyKey\": \"{{withdrawalIdempotencyKey}}\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Transactions",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/transactions"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Transaction history returned', function () { pm.expect(pm.response.code).to.eql(200); });"] } }]
+        },
+        {
+          "name": "Get Transaction By Reference",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/transactions/{{transactionReference}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Transaction lookup returned', function () { pm.expect(pm.response.code).to.be.oneOf([200, 400]); });",
+            "if (pm.response.code === 200) { pm.expect(pm.response.json().data.reference).to.eql(pm.environment.get('transactionReference')); }"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "POS",
+      "item": [
+        {
+          "name": "Create POS Terminal",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{agentJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pos/terminals",
+            "body": { "mode": "raw", "raw": "{\n  \"serialNumber\": \"SN-DEMO-001\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('POS terminal created', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400]); });",
+            "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('terminalId', data.terminalId); }"
+          ] } }]
+        },
+        {
+          "name": "Get My POS Terminals",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{agentJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/pos/terminals/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('POS terminals returned', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "const list = pm.response.json().data; if (list && list.length) { pm.environment.set('terminalId', list[0].terminalId); }"
+          ] } }]
+        },
+        {
+          "name": "Admin - Get POS Terminal By Terminal ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/pos/terminals/{{terminalId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin POS lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "item": [
+        {
+          "name": "Initiate Payment",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["if (!pm.environment.get('paymentIdempotencyKey')) { pm.environment.set('paymentIdempotencyKey', pm.variables.replaceIn('payment-{{$guid}}')); }"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('Payment initiated', function () { pm.expect(pm.response.code).to.eql(201); });",
+              "const data = pm.response.json().data;",
+              "pm.environment.set('paymentReference', data.transactionReference);",
+              "pm.environment.set('providerReference', data.providerReference);",
+              "pm.test('Provider reference exists', function () { pm.expect(data.providerReference).to.exist; });"
+            ] } }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/payments/initiate",
+            "body": { "mode": "raw", "raw": "{\n  \"idempotencyKey\": \"{{paymentIdempotencyKey}}\",\n  \"provider\": \"SIMULATOR\",\n  \"amount\": 1000,\n  \"currency\": \"NGN\",\n  \"description\": \"Demo external payment\"\n}" }
+          }
+        },
+        {
+          "name": "Duplicate Payment Idempotency Check",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/payments/initiate",
+            "body": { "mode": "raw", "raw": "{\n  \"idempotencyKey\": \"{{paymentIdempotencyKey}}\",\n  \"provider\": \"SIMULATOR\",\n  \"amount\": 1000,\n  \"currency\": \"NGN\",\n  \"description\": \"Duplicate demo external payment\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Duplicate payment returns existing result', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"] } }]
+        },
+        {
+          "name": "Verify Payment",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/payments/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"providerReference\": \"{{providerReference}}\",\n  \"idempotencyKey\": null\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Payment verified', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "pm.test('Payment has terminal simulator status', function () { pm.expect(pm.response.json().data.status).to.be.oneOf(['SUCCESSFUL', 'FAILED']); });"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Webhook",
+      "item": [
+        {
+          "name": "Payment Webhook - Successful Event",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["if (!pm.environment.get('webhookEventId')) { pm.environment.set('webhookEventId', pm.variables.replaceIn('evt-{{$guid}}')); }"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('Webhook processed', function () { pm.expect(pm.response.code).to.eql(200); });",
+              "pm.test('Webhook status returned', function () { pm.expect(pm.response.json().data.processingStatus || pm.response.json().data.status).to.exist; });"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Simulator-Signature", "value": "{{webhookSecret}}:SIMULATOR:{{webhookEventId}}" }
+            ],
+            "url": "{{baseUrl}}/api/webhooks/payment",
+            "body": { "mode": "raw", "raw": "{\n  \"provider\": \"SIMULATOR\",\n  \"eventId\": \"{{webhookEventId}}\",\n  \"eventType\": \"payment.status\",\n  \"providerReference\": \"{{providerReference}}\",\n  \"status\": \"SUCCESSFUL\"\n}" }
+          }
+        },
+        {
+          "name": "Payment Webhook - Duplicate Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Simulator-Signature", "value": "{{webhookSecret}}:SIMULATOR:{{webhookEventId}}" }
+            ],
+            "url": "{{baseUrl}}/api/webhooks/payment",
+            "body": { "mode": "raw", "raw": "{\n  \"provider\": \"SIMULATOR\",\n  \"eventId\": \"{{webhookEventId}}\",\n  \"eventType\": \"payment.status\",\n  \"providerReference\": \"{{providerReference}}\",\n  \"status\": \"SUCCESSFUL\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Duplicate webhook ignored safely', function () { pm.expect(pm.response.code).to.eql(200); });",
+            "pm.test('Duplicate returns IGNORED', function () { pm.expect(JSON.stringify(pm.response.json().data)).to.include('IGNORED'); });"
+          ] } }]
+        },
+        {
+          "name": "Payment Webhook - Invalid Signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Simulator-Signature", "value": "invalid-signature" }
+            ],
+            "url": "{{baseUrl}}/api/webhooks/payment",
+            "body": { "mode": "raw", "raw": "{\n  \"provider\": \"SIMULATOR\",\n  \"eventId\": \"evt-invalid-signature\",\n  \"eventType\": \"payment.status\",\n  \"providerReference\": \"{{providerReference}}\",\n  \"status\": \"SUCCESSFUL\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Invalid signature rejected', function () { pm.expect(pm.response.code).to.be.oneOf([400, 401]); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Settlement",
+      "item": [
+        {
+          "name": "Admin - Create Settlement Batch",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/settlements",
+            "body": { "mode": "raw", "raw": "{\n  \"settlementDate\": \"2026-09-29\",\n  \"startInclusive\": \"2020-01-01T00:00:00Z\",\n  \"endInclusive\": \"2035-01-01T00:00:00Z\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Settlement batch created or admin auth required', function () { pm.expect(pm.response.code).to.be.oneOf([201, 401, 403]); });",
+            "if (pm.response.code === 201) { pm.environment.set('settlementBatchReference', pm.response.json().data.batchReference); }"
+          ] } }]
+        },
+        {
+          "name": "Admin - Get Settlement Batch",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/settlements/{{settlementBatchReference}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Settlement lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403, 400]); });"] } }]
+        },
+        {
+          "name": "Admin - Get Settlement Entries",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/settlements/{{settlementBatchReference}}/entries"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Settlement entries lookup', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403, 400]); });"] } }]
+        },
+        {
+          "name": "Admin - List Settlement Batches",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/settlements"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Settlement list', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Negative / Security Tests",
+      "item": [
+        {
+          "name": "Login With Wrong Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"WrongPassword123!\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Wrong password rejected', function () { pm.expect(pm.response.code).to.be.oneOf([400, 401]); });"] } }]
+        },
+        {
+          "name": "Protected Endpoint Without JWT",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/transactions" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Unauthorized without JWT', function () { pm.expect(pm.response.code).to.eql(401); });"] } }]
+        },
+        {
+          "name": "Customer Cannot Access Admin Settlement Endpoint",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/settlements"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Customer forbidden from admin endpoint', function () { pm.expect(pm.response.code).to.eql(403); });"] } }]
+        },
+        {
+          "name": "Customer Cannot Create Agent Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/agents",
+            "body": { "mode": "raw", "raw": "{\n  \"businessName\": \"Should Not Work\",\n  \"phoneNumber\": \"08019999999\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Customer cannot create agent', function () { pm.expect(pm.response.code).to.eql(403); });"] } }]
+        },
+        {
+          "name": "Insufficient Funds Transfer",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/transfers",
+            "body": { "mode": "raw", "raw": "{\n  \"sourceAccountNumber\": \"{{accountNumber}}\",\n  \"destinationAccountNumber\": \"{{account2Number}}\",\n  \"amount\": 999999999,\n  \"currency\": \"NGN\",\n  \"description\": \"Negative insufficient funds demo\",\n  \"idempotencyKey\": \"insufficient-{{$guid}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Insufficient transfer rejected safely', function () { pm.expect(pm.response.code).to.eql(400); });"] } }]
+        },
+        {
+          "name": "Invalid Amount Deposit",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerJwt}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/deposits",
+            "body": { "mode": "raw", "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"amount\": -1,\n  \"currency\": \"NGN\",\n  \"description\": \"Invalid amount\",\n  \"idempotencyKey\": \"invalid-deposit-{{$guid}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Invalid amount rejected', function () { pm.expect(pm.response.code).to.eql(400); });"] } }]
+        },
+        {
+          "name": "Duplicate Email Registration",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"phoneNumber\": \"08018888888\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"CUSTOMER\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Duplicate email rejected', function () { pm.expect(pm.response.code).to.eql(400); });"] } }]
+        }
+      ]
+    }
+  ]
+}

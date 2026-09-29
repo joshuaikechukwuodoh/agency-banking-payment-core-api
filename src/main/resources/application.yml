@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: agency-banking-api
+  profiles:
+    active: dev
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+ledger:
+  clearing-account-number: ${LEDGER_CLEARING_ACCOUNT_NUMBER:999999999999}
+
+payment:
+  simulator:
+    webhook-secret: ${PAYMENT_SIMULATOR_WEBHOOK_SECRET:}
+
+fineract:
+  base-url: ${FINERACT_BASE_URL:http://localhost:8443/fineract-provider/api/v1}
+  username: ${FINERACT_USERNAME:}
+  password: ${FINERACT_PASSWORD:}
+  tenant: ${FINERACT_TENANT:default}
+  office-id: ${FINERACT_OFFICE_ID:1}
+  savings-product-id: ${FINERACT_SAVINGS_PRODUCT_ID:1}
